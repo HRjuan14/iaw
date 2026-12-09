@@ -5,6 +5,11 @@
 # No da la solución: dice qué caso falla, qué ha salido y, si es una trampa conocida, cuál es.
 set -u   # sin pipefail: «… | grep -q» corta la tubería al encontrar y daría falsos fallos
 cd "$(dirname "$0")/.."
+# Si algo de www/ no es tuyo, casi todo lo demás falla: se avisa antes y se dice cómo arreglarlo
+if [ -n "$(find www ! -user "$(id -u)" -print -quit 2>/dev/null)" ]; then
+    printf '\e[31m✘ Hay ficheros de www/ a nombre de otro usuario\e[0m (%s).\n' "$(find www ! -user "$(id -u)" -print -quit)"
+    printf '  Arréglalo con: \e[1m./bateria.sh parar\e[0m y después \e[1m./bateria.sh arrancar\e[0m (no pierdes nada).\n\n'
+fi
 SOLO=${1:-}
 U=https://cumbres.localhost:8453
 W=https://rutas.localhost:8453

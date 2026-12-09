@@ -38,6 +38,15 @@ case "${1:-ayuda}" in
     mkdir -p www/cumbres www/rutas logs
     docker compose up -d --build || exit 1
     esperar_db
+    # Si algo de www/ no es tuyo (un kit anterior, o PHP ya estaba en marcha), PHP lo devuelve a tu nombre al reiniciarse.
+    # Antes se espera a que PHP acabe de arrancar: la primera vez copia WordPress y DokuWiki y después los pone a tu nombre.
+    for _ in $(seq 1 30); do [ "$(docker compose exec -T php cat /proc/1/comm 2>/dev/null)" = php-fpm ] && break; sleep 1; done
+    if [ -n "$(find www ! -user "$(id -u)" -print -quit 2>/dev/null)" ]; then
+        echo "Hay ficheros de www/ a nombre de otro usuario: reinicio PHP para devolvértelos…"
+        docker compose up -d --force-recreate php >/dev/null 2>&1; sleep 5
+        [ -z "$(find www ! -user "$(id -u)" -print -quit 2>/dev/null)" ] && echo "${V}✔ Todo es tuyo otra vez${X}" \
+            || echo "${R}✘ Siguen ficheros a nombre de otro:${X} ls -la www/cumbres · avisa al profesor"
+    fi
     echo
     echo "${V}✔ En marcha:${X} https://cumbres.localhost:8453 (la web) y, en el bloque 5, https://rutas.localhost:8453 (la wiki)"
     echo "  El certificado es de prueba: acepta el aviso del navegador."
